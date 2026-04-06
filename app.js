@@ -5,6 +5,8 @@ import authRouter from "./routes/auth.routes.js";
 import userRouter from "./routes/user.routes.js";
 import subscriptionRouter from "./routes/subscription.routes.js";
 
+import connectToDB from "./database/mongodb.js";
+
 const app = express();
 
 app.use('/api/v1/auth', authRouter);
@@ -15,10 +17,8 @@ app.get('/hello', (req, res)=>{
     res.json({message : "Hello world"});
 });
 
-app.listen(PORT, ()=>{
+app.listen(PORT, async ()=>{
     console.log(`Server is running on ${PORT}`);
+
+    connectToDB();
 });
-
-
-
-
