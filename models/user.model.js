@@ -1,0 +1,28 @@
+import mongoose from "mongoose";
+
+const userSchema = new mongoose.Schema({
+    name : {
+        type : String,
+        required : [true, 'Username required'],
+        trim : true,
+        minLength: 2,
+        maxLength: 50 
+    },
+    email : {
+        type: String,
+        required : [true, 'Email reuired'],
+        unique : true,
+        trim : true,
+        lowercase: true,
+        match : [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please enter a valid email']
+    },
+    password : {
+        type: String,
+        required : [true, 'password required'],
+        minLength: 4
+    }
+}, {timestamps : true});
+
+const User = mongoose.model('User', userSchema);
+
+export default User;
