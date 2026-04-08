@@ -19,7 +19,13 @@ const userSchema = new mongoose.Schema({
     password : {
         type: String,
         required : [true, 'password required'],
-        minLength: 4
+        minLength: 4,
+        select: false
+    },
+    role : {
+        type: String,
+        enum : ["user", "admin"],
+        default : "user"
     }
 }, {timestamps : true});
 
