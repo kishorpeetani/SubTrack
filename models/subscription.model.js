@@ -16,8 +16,8 @@ const subscriptionSchema = new mongoose.Schema({
     },
     currency : {
         type :String,
-        enum : ['USD','Rs'],
-        default : 'Rs'
+        enum : ['USD','INR'],
+        default : 'INR'
     },
     frequency : {
         type: String,
@@ -63,7 +63,7 @@ const subscriptionSchema = new mongoose.Schema({
     }
 }, {timestamps: true});
 
-subscriptionSchema.pre('save', function (next) {
+subscriptionSchema.pre('save', function () {
     if(!this.renewalDate){
         const renewalPeriods = {
             daily : 1,
@@ -79,8 +79,6 @@ subscriptionSchema.pre('save', function (next) {
     if(this.renewalDate < new Date()){
         this.status = 'expired';
     }
-
-    next();
 });
 
 const Subscription = mongoose.model('Subscription', subscriptionSchema);

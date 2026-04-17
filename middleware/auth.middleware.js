@@ -2,6 +2,7 @@ import User from "../models/user.model.js"
 import jwt from "jsonwebtoken";
 import { JWT_SECRET } from "../config/env.js";
 
+//user
 export const authorize = async (req, res, next) =>{
     try{
         let token;
@@ -26,6 +27,7 @@ export const authorize = async (req, res, next) =>{
     }
 }
 
+//admin
 export const isAdmin = async (req, res, next) =>{
     if(!req.user || req.user.role !== "admin"){
         return res.status(403).json({
