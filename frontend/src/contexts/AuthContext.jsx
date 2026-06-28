@@ -13,11 +13,21 @@ export const AuthProvider = ({ children }) => {
     if (token) {
       setAuthToken(token);
       localStorage.setItem("subtrack_token", token);
+      getMe().catch(() => {
+        setToken("");
+        setUser(null);
+      });
     } else {
       localStorage.removeItem("subtrack_token");
       setAuthToken(null);
     }
   }, [token]);
+
+  const getMe = async () => {
+    const response = await api.get("/auth/me");
+    setUser(response.data.data);
+    return response;
+  };
 
   const signIn = async (credentials) => {
     const response = await api.post("/auth/sign-in", credentials);
@@ -50,7 +60,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   const updateProfile = async (values) => {
-    return api.put("/auth/profile", values);
+    const response = await api.put("/auth/profile", values);
+    setUser(response.data.data);
+    return response;
   };
 
   const changePassword = async (values) => {

@@ -8,6 +8,7 @@ import {
     verifyOtp,
     resendOtp,
     resetPassword,
+    getMe,
     updateProfile,
     changePassword,
 } from "../controllers/auth.controller.js";
@@ -23,6 +24,7 @@ authRouter.post('/forgot-password', forgotPassword);
 authRouter.post('/verify-otp', verifyOtp);
 authRouter.post('/resend-otp', resendOtp);
 authRouter.post('/reset-password', resetPassword);
+authRouter.get('/me', authorize, getMe);
 authRouter.put('/profile', authorize, updateProfile);
 authRouter.put('/change-password', authorize, changePassword);
 

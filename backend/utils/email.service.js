@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import { passwordResetTemplate, verificationTemplate } from './emailTemplates.js';
+import { passwordResetTemplate, verificationTemplate, renewalReminderTemplate, expiredSubscriptionTemplate } from './emailTemplates.js';
 import { RESEND_API_KEY, EMAIL_FROM, APP_NAME, APP_URL } from '../config/env.js';
 
 const resend = RESEND_API_KEY ? new Resend(RESEND_API_KEY) : null;
@@ -32,6 +32,37 @@ export const sendVerificationEmail = async ({ to, name, otp }) => {
     await sendEmail({
         to,
         subject: `${APP_NAME || 'SubTrack'} verification code`,
+        html,
+    });
+};
+
+export const sendRenewalReminderEmail = async ({ to, name, subscriptionName, nextBillingDate, price }) => {
+    const html = renewalReminderTemplate({
+        name,
+        subscriptionName,
+        nextBillingDate,
+        price,
+        appName: APP_NAME || 'SubTrack',
+        appUrl: APP_URL || 'http://localhost:4173',
+    });
+    await sendEmail({
+        to,
+        subject: `${APP_NAME || 'SubTrack'} renewal reminder: ${subscriptionName}`,
+        html,
+    });
+};
+
+export const sendExpiredSubscriptionEmail = async ({ to, name, subscriptionName, nextBillingDate }) => {
+    const html = expiredSubscriptionTemplate({
+        name,
+        subscriptionName,
+        nextBillingDate,
+        appName: APP_NAME || 'SubTrack',
+        appUrl: APP_URL || 'http://localhost:4173',
+    });
+    await sendEmail({
+        to,
+        subject: `${APP_NAME || 'SubTrack'} subscription expired: ${subscriptionName}`,
         html,
     });
 };

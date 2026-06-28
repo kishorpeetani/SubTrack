@@ -64,10 +64,12 @@ const Login = () => {
                 />
                 <button
                   type="button"
-                  className="ghost-button"
+                  className={`icon-button password-toggle ${showPassword ? "eye-off" : "eye"}`}
                   onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  title={showPassword ? "Hide password" : "Show password"}
                 >
-                  {showPassword ? "Hide" : "Show"}
+                  <span />
                 </button>
               </div>
             </label>

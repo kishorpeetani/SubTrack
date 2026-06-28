@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext.jsx";
 
 const OtpVerification = () => {
-  const { verifyOtp } = useAuth();
-  const [form, setForm] = useState({ email: "", otp: "" });
+  const { verifyOtp, resendOtp } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ email: location.state?.email || "", otp: "" });
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+  const [resending, setResending] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -18,12 +20,25 @@ const OtpVerification = () => {
 
     try {
       await verifyOtp(form);
-      setMessage("OTP verified. You can reset your password now.");
-      navigate("/reset-password");
+      navigate("/reset-password", { state: form });
     } catch (err) {
       setError(err.response?.data?.message || "Invalid OTP.");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setError("");
+    setMessage("");
+    setResending(true);
+    try {
+      await resendOtp(form.email);
+      setMessage("A new OTP was sent.");
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to resend OTP.");
+    } finally {
+      setResending(false);
     }
   };
 
@@ -50,8 +65,10 @@ const OtpVerification = () => {
               <span>OTP code</span>
               <input
                 name="otp"
+                inputMode="numeric"
+                maxLength="6"
                 value={form.otp}
-                onChange={(e) => setForm({ ...form, otp: e.target.value })}
+                onChange={(e) => setForm({ ...form, otp: e.target.value.replace(/\D/g, "") })}
                 required
               />
             </label>
@@ -61,8 +78,11 @@ const OtpVerification = () => {
               {loading ? "Verifying..." : "Verify OTP"}
             </button>
           </form>
-          <p className="form-footer">
-            Need a new code? <Link to="/forgot-password">Resend OTP</Link>
+          <p className="form-footer split-footer">
+            <Link to="/forgot-password">Use another email</Link>
+            <button className="link-button" type="button" onClick={handleResend} disabled={!form.email || resending}>
+              {resending ? "Sending..." : "Resend OTP"}
+            </button>
           </p>
         </div>
       </div>

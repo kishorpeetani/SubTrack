@@ -10,6 +10,10 @@ import OtpVerification from "./pages/OtpVerification.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Settings from "./pages/Settings.jsx";
+import NotificationsPage from "./pages/Notifications.jsx";
+import Reports from "./pages/Reports.jsx";
+import Subscriptions from "./pages/Subscriptions.jsx";
+import Analytics from "./pages/Analytics.jsx";
 
 const App = () => {
   const { isAuthenticated } = useAuth();
@@ -31,6 +35,10 @@ const App = () => {
       >
         <Route index element={<Home />} />
         <Route path="dashboard" element={<Dashboard />} />
+        <Route path="subscriptions" element={<Subscriptions />} />
+        <Route path="analytics" element={<Analytics />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="notifications" element={<NotificationsPage />} />
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route

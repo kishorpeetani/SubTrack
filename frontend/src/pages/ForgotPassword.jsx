@@ -1,23 +1,22 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext.jsx";
 
 const ForgotPassword = () => {
   const { forgotPassword } = useAuth();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
-    setMessage("");
     setLoading(true);
 
     try {
       await forgotPassword(email);
-      setMessage("OTP sent to your email.");
+      navigate("/verify-otp", { state: { email } });
     } catch (err) {
       setError(err.response?.data?.message || "Unable to send OTP.");
     } finally {
@@ -30,10 +29,7 @@ const ForgotPassword = () => {
       <div className="auth-card">
         <div className="auth-copy">
           <h1>Forgot password?</h1>
-          <p>
-            Enter your email address and we’ll send a one-time verification
-            code.
-          </p>
+          <p>Enter your email address and we'll send a one-time verification code.</p>
         </div>
         <div className="auth-form-card">
           <form className="auth-form" onSubmit={handleSubmit}>
@@ -47,7 +43,6 @@ const ForgotPassword = () => {
                 required
               />
             </label>
-            {message && <p className="form-success">{message}</p>}
             {error && <p className="form-error">{error}</p>}
             <button type="submit" className="primary-button" disabled={loading}>
               {loading ? "Sending OTP..." : "Send OTP"}

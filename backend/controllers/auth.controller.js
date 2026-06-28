@@ -61,6 +61,7 @@ export const signIn = asyncHandler(async (req, res) => {
     }
 
     const token = createToken(user._id);
+    user.password = undefined;
 
     successResponse({
         res,
@@ -195,6 +196,19 @@ export const resetPassword = asyncHandler(async (req, res) => {
     });
 });
 
+export const getMe = asyncHandler(async (req, res) => {
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+        throw new AppError('User not found', 404);
+    }
+
+    successResponse({
+        res,
+        data: user,
+    });
+});
+
 export const updateProfile = asyncHandler(async (req, res) => {
     const user = await User.findById(req.user._id);
 
@@ -202,7 +216,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
         throw new AppError('User not found', 404);
     }
 
-    const { name, email } = req.body;
+    const { name, email, avatar } = req.body;
 
     if (email && email !== user.email) {
         const existingUser = await User.findOne({ email });
@@ -214,6 +228,10 @@ export const updateProfile = asyncHandler(async (req, res) => {
 
     if (name) {
         user.name = name;
+    }
+
+    if (avatar !== undefined) {
+        user.avatar = avatar;
     }
 
     await user.save();
