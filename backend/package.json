@@ -13,6 +13,7 @@
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "resend": "^6.16.0",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "cross-env": "^10.1.0",
