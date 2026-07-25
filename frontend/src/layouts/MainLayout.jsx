@@ -1,21 +1,10 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import { useState } from "react";
 import Navbar from "../components/Navbar.jsx";
 import Sidebar from "../components/Sidebar.jsx";
 
 const MainLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const location = useLocation();
-  const titleMap = {
-    "/": "Home",
-    "/dashboard": "Dashboard",
-    "/subscriptions": "Subscriptions",
-    "/analytics": "Analytics",
-    "/reports": "Reports",
-    "/notifications": "Notifications",
-    "/settings": "Settings",
-  };
-  const title = titleMap[location.pathname] || "SubTrack";
 
   return (
     <div className="app-shell">
@@ -28,7 +17,7 @@ const MainLayout = () => {
         />
       )}
       <main className="layout-content">
-        <Navbar title={title} onMenu={() => setSidebarOpen(true)} />
+        <Navbar onMenu={() => setSidebarOpen(true)} />
         <Outlet />
       </main>
     </div>

@@ -5,11 +5,14 @@ import {
   downloadPdfReport,
   formatCurrency,
 } from "../utils/reportUtils.js";
+import Icon from "../components/Icon.jsx";
 
 const Reports = () => {
   const [subscriptions, setSubscriptions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [reportType, setReportType] = useState("monthly");
+  const [range, setRange] = useState("Last 30 days");
 
   const fetchSubscriptions = async () => {
     setLoading(true);
@@ -42,8 +45,6 @@ const Reports = () => {
 
     return {
       monthlySpend,
-      yearlySpend: monthlySpend * 12,
-      totalSubscriptions: subscriptions.length,
       upcomingRenewals: subscriptions.filter((sub) => {
         if (!sub.nextBillingDate) return false;
         const next = new Date(sub.nextBillingDate);
@@ -52,6 +53,7 @@ const Reports = () => {
         soon.setDate(now.getDate() + 7);
         return next >= now && next <= soon;
       }).length,
+      totalSubscriptions: subscriptions.length,
     };
   }, [subscriptions]);
 
@@ -68,103 +70,53 @@ const Reports = () => {
   };
 
   return (
-    <div>
-      <div className="page-title-row">
-        <div>
-          <h1 className="page-title">Reports</h1>
-          <p className="muted">
-            Download subscription reports and export summaries directly.
-          </p>
-        </div>
-        <div className="report-actions">
-          <button
-            className="ghost-button"
-            onClick={exportCsv}
-            disabled={loading}
-          >
-            Export CSV
-          </button>
-          <button
-            className="primary-button fit"
-            onClick={exportPdf}
-            disabled={loading}
-          >
-            Export PDF
-          </button>
-        </div>
-      </div>
+    <div className="page-stack reports-page">
+      {message && <div className="toast-message small success">{message}</div>}
 
-      {message && <div className="toast-message small">{message}</div>}
-
-      <div className="cards-grid">
-        <div className="card glass report-card">
-          <div className="muted">Total monthly spend</div>
-          <div className="report-value">
-            {formatCurrency(summary.monthlySpend)}
-          </div>
-        </div>
-        <div className="card glass report-card">
-          <div className="muted">Total yearly spend</div>
-          <div className="report-value">
-            {formatCurrency(summary.yearlySpend)}
-          </div>
-        </div>
-        <div className="card glass report-card">
-          <div className="muted">Subscriptions tracked</div>
-          <div className="report-value">{summary.totalSubscriptions}</div>
-        </div>
-        <div className="card glass report-card">
-          <div className="muted">Renewals coming</div>
-          <div className="report-value">{summary.upcomingRenewals}</div>
-        </div>
-      </div>
-
-      <div className="card glass report-table-card">
-        <div className="table-header">
-          <h3>Subscriptions export preview</h3>
-          <p className="muted">
-            Service, price, renewal date and status are included in reports.
-          </p>
-        </div>
-        {loading ? (
-          <div className="cards-grid">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="card skeleton-rect"
-                style={{ height: 86 }}
-              />
-            ))}
-          </div>
-        ) : subscriptions.length === 0 ? (
-          <div className="empty-state">
-            <h3>No subscriptions yet</h3>
+      <div className="card report-panel">
+        <div className="panel-header">
+          <div>
+            <h1 className="page-title">Export Reports</h1>
             <p className="muted">
-              Add subscriptions to start exporting and generating reports.
+              Download subscription summaries and reports instantly.
             </p>
           </div>
-        ) : (
-          <div className="report-table">
-            <div className="table-row table-head">
-              <div>Service</div>
-              <div>Price</div>
-              <div>Renewal</div>
-              <div>Status</div>
-            </div>
-            {subscriptions.map((sub) => (
-              <div key={sub._id} className="table-row">
-                <div>{sub.name}</div>
-                <div>{formatCurrency(sub.price)}</div>
-                <div>
-                  {sub.nextBillingDate
-                    ? new Date(sub.nextBillingDate).toLocaleDateString()
-                    : "-"}
-                </div>
-                <div>{sub.status}</div>
-              </div>
-            ))}
+        </div>
+        <div className="report-form">
+          <div className="report-filters">
+            <select value={range} onChange={(e) => setRange(e.target.value)}>
+              <option>Last 30 days</option>
+              <option>Last 90 days</option>
+              <option>Year to date</option>
+            </select>
+            <select
+              value={reportType}
+              onChange={(e) => setReportType(e.target.value)}
+            >
+              <option value="monthly">Monthly summary</option>
+              <option value="annual">Annual summary</option>
+              <option value="renewals">Renewal schedule</option>
+            </select>
           </div>
-        )}
+          <div className="report-actions">
+            <button
+              className="ghost-button"
+              onClick={exportCsv}
+              disabled={loading}
+            >
+              <Icon name="Download" size={18} />
+              Export CSV
+            </button>
+            <button
+              className="primary-button"
+              onClick={exportPdf}
+              disabled={loading}
+            >
+              <Icon name="Download" size={18} />
+              Export PDF
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

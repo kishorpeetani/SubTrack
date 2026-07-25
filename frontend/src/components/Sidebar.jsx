@@ -1,23 +1,25 @@
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import Icon from "./Icon.jsx";
 
 const navItems = [
-  { path: "/", label: "Home" },
-  { path: "/dashboard", label: "Dashboard" },
-  { path: "/subscriptions", label: "Subscriptions" },
-  { path: "/analytics", label: "Analytics" },
-  { path: "/reports", label: "Reports" },
-  { path: "/notifications", label: "Notifications" },
-  { path: "/settings", label: "Settings" },
+  { path: "/dashboard", label: "Dashboard", icon: "LayoutDashboard" },
+  { path: "/subscriptions", label: "Subscriptions", icon: "CreditCard" },
+  { path: "/analytics", label: "Analytics", icon: "BarChart3" },
+  { path: "/calendar", label: "Calendar", icon: "CalendarDays" },
+  { path: "/reports", label: "Reports", icon: "FileText" },
+  { path: "/settings", label: "Settings", icon: "Settings" },
 ];
 
 const Sidebar = ({ open = false, onNavigate }) => {
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
 
   return (
-    <aside className={`sidebar${open ? " open" : ""}`}>
+    <aside className={`sidebar${open ? " open" : ""}`} data-tauri-drag-region>
       <div className="brand">
-        <span className="brand-mark">S</span>
+        <span className="brand-mark">
+          <Icon name="spark" size={18} />
+        </span>
         <span>SubTrack</span>
       </div>
       <nav className="nav">
@@ -25,19 +27,23 @@ const Sidebar = ({ open = false, onNavigate }) => {
           <NavLink
             key={item.path}
             to={item.path}
-            end={item.path === "/"}
             onClick={onNavigate}
             className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
           >
+            <Icon name={item.icon} size={18} strokeWidth={1.75} />
             {item.label}
           </NavLink>
         ))}
       </nav>
       <div className="sidebar-footer">
-        <NavLink className="primary-button" to="/subscriptions" onClick={onNavigate}>
-          New subscription
-        </NavLink>
-        <button className="ghost-button" onClick={signOut}>
+        <div className="sidebar-profile">
+          <div className="profile-avatar">
+            {user?.name?.[0]?.toUpperCase() || "S"}
+          </div>
+          <div className="profile-name">{user?.name || "Guest"}</div>
+        </div>
+        <button className="ghost-button compact" onClick={signOut}>
+          <Icon name="LogOut" size={18} strokeWidth={1.75} />
           Logout
         </button>
       </div>

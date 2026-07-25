@@ -65,10 +65,32 @@ const subscriptionSchema = new mongoose.Schema(
             enum: ['active', 'paused', 'cancelled', 'expired'],
             default: 'active',
         },
+        // TODO: Keep reminderDays until frontend and API payloads are migrated to reminderDaysBefore.
         reminderDays: {
             type: Number,
             default: 3,
             min: 0,
+        },
+        reminderTime: {
+            type: String,
+            required: true,
+            default: '09:00',
+            match: [/^([01]\d|2[0-3]):[0-5]\d$/, 'reminderTime must be in HH:mm format'],
+        },
+        timezone: {
+            type: String,
+            default: 'Asia/Kolkata',
+        },
+        nextReminderAt: {
+            type: Date,
+            required: true,
+        },
+        queued: {
+            type: Boolean,
+        },
+        lastReminderSentAt: {
+            type: Date,
+            default: null,
         },
         archived: {
             type: Boolean,
@@ -79,29 +101,8 @@ const subscriptionSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-function addMonths(date, months) {
-    const d = new Date(date);
-    d.setMonth(d.getMonth() + months);
-    return d;
-}
-
-subscriptionSchema.pre('save', function () {
-    if (!this.nextBillingDate) {
-        const cycleToMonths = {
-            Monthly: 1,
-            Quarterly: 3,
-            'Half Yearly': 6,
-            Yearly: 12,
-        };
-
-        const months = cycleToMonths[this.billingCycle] || 1;
-        this.nextBillingDate = addMonths(this.startDate || new Date(), months);
-    }
-
-    if (this.nextBillingDate && this.nextBillingDate < new Date()) {
-        this.status = 'expired';
-    }
-});
+subscriptionSchema.index({ queued: 1, nextReminderAt: 1 });
+subscriptionSchema.index({ nextBillingDate: 1 });
 
 const Subscription = mongoose.model('Subscription', subscriptionSchema);
 

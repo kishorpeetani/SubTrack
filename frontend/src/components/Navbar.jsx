@@ -1,11 +1,10 @@
 import { useState } from "react";
 import NotificationBell from "./NotificationBell.jsx";
-import { useTheme } from "../contexts/ThemeContext.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import Icon from "./Icon.jsx";
 
-const Navbar = ({ title = "Dashboard", onMenu }) => {
+const Navbar = ({ onMenu }) => {
   const [query, setQuery] = useState("");
-  const { theme, toggleTheme } = useTheme();
   const { user } = useAuth();
 
   return (
@@ -19,30 +18,20 @@ const Navbar = ({ title = "Dashboard", onMenu }) => {
         >
           <span />
         </button>
-        <div>
-          <div className="eyebrow">
-            Welcome back{user?.name ? `, ${user.name.split(" ")[0]}` : ""}
-          </div>
-          <h2 className="navbar-title">{title}</h2>
-        </div>
       </div>
       <div className="navbar-right">
-        <div className="search">
+        <div className="search search-field">
+          <Icon name="Search" size={18} strokeWidth={2} />
           <input
             placeholder="Search subscriptions, companies..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <button
-          className={`icon-button theme-toggle ${theme === "dark" ? "sun" : "moon"}`}
-          onClick={toggleTheme}
-          aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          title={theme === "dark" ? "Light mode" : "Dark mode"}
-        >
-          <span />
-        </button>
         <NotificationBell />
+        <div className="navbar-avatar">
+          {user?.name?.[0]?.toUpperCase() || "S"}
+        </div>
       </div>
     </header>
   );

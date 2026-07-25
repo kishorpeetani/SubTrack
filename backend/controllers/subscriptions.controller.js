@@ -1,9 +1,14 @@
 import Subscription from "../models/subscription.model.js";
 import { generateNotificationsForUser } from "./notifications.controller.js";
+import {
+    createSubscriptionWithReminderData,
+    renewSubscriptionBillingCycle,
+    updateSubscriptionWithReminderData,
+} from "../services/subscription.service.js";
 
 export const createSubscription = async (req, res, next) => {
     try {
-        const subscription = await Subscription.create({
+        const subscription = await createSubscriptionWithReminderData({
             ...req.body,
             user: req.user._id
         });
@@ -128,11 +133,7 @@ export const updateSubscription = async (req, res, next) => {
             throw error;
         }
 
-        Object.assign(subscription, req.body);
-        if (req.body.startDate || req.body.billingCycle) {
-            subscription.nextBillingDate = req.body.nextBillingDate || undefined;
-        }
-        const updatedSubscription = await subscription.save();
+        const updatedSubscription = await updateSubscriptionWithReminderData(subscription, req.body);
 
         await generateNotificationsForUser(req.user._id);
 
@@ -184,18 +185,7 @@ export const renewSubscription = async (req, res, next) => {
             throw error;
         }
 
-        const cycleToMonths = {
-            Monthly: 1,
-            Quarterly: 3,
-            'Half Yearly': 6,
-            Yearly: 12,
-        };
-        const nextBillingDate = new Date(subscription.nextBillingDate || new Date());
-        nextBillingDate.setMonth(nextBillingDate.getMonth() + (cycleToMonths[subscription.billingCycle] || 1));
-
-        subscription.nextBillingDate = nextBillingDate;
-        subscription.status = 'active';
-        await subscription.save();
+        await renewSubscriptionBillingCycle(subscription);
 
         await generateNotificationsForUser(req.user._id);
 

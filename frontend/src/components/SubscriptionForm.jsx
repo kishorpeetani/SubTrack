@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Icon from "./Icon.jsx";
 
 const categories = [
   "Entertainment",
@@ -78,7 +79,7 @@ const SubscriptionForm = ({ initial = null, onClose, onSaved, api }) => {
       <div className="section-header">
         <h3>{initial ? "Edit subscription" : "Add subscription"}</h3>
         <button className="icon-button close-button" type="button" onClick={onClose} aria-label="Close">
-          x
+          <Icon name="x" size={18} />
         </button>
       </div>
       <form onSubmit={handleSubmit} className="form-grid">
@@ -138,6 +139,7 @@ const SubscriptionForm = ({ initial = null, onClose, onSaved, api }) => {
             Cancel
           </button>
           <button type="submit" className="primary-button fit" disabled={loading}>
+            {!loading && <Icon name="plus" size={18} />}
             {loading ? "Saving..." : "Save subscription"}
           </button>
         </div>

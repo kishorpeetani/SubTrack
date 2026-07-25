@@ -43,7 +43,7 @@ const Signup = () => {
     <div className="auth-shell">
       <div className="auth-card">
         <div className="auth-copy">
-          <h1>Welcome to SubTrack</h1>
+          <h1>Create your SubTrack account</h1>
           <p>Track and manage your subscriptions with confidence.</p>
         </div>
         <div className="auth-form-card">
@@ -80,7 +80,9 @@ const Signup = () => {
                 />
                 <button
                   type="button"
-                  className={`icon-button password-toggle ${showPassword ? "eye-off" : "eye"}`}
+                  className={`icon-button password-toggle ${
+                    showPassword ? "eye-off" : "eye"
+                  }`}
                   onClick={() => setShowPassword((current) => !current)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   title={showPassword ? "Hide password" : "Show password"}

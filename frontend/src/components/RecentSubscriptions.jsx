@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Icon from "./Icon.jsx";
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat("en-IN", {
@@ -11,7 +12,10 @@ const RecentSubscriptions = ({ items = [] }) => {
   return (
     <div className="card glass recent-subscriptions">
       <div className="section-header">
-        <h3>Recent subscriptions</h3>
+        <h3 className="icon-title">
+          <Icon name="credit" size={18} />
+          Recent subscriptions
+        </h3>
         <Link className="text-link" to="/subscriptions">
           View all
         </Link>
@@ -26,6 +30,7 @@ const RecentSubscriptions = ({ items = [] }) => {
         <ul>
           {items.map((s) => (
             <li key={s._id} className="subscription-item">
+              <span className="mini-logo">{s.name?.[0]?.toUpperCase() || "S"}</span>
               <div>
                 <div className="subscription-name">{s.name}</div>
                 <div className="muted">
