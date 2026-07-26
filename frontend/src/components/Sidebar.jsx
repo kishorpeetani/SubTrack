@@ -1,50 +1,35 @@
 import { NavLink } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext.jsx";
 import Icon from "./Icon.jsx";
+import { primaryNavItems } from "./navigation.js";
 
-const navItems = [
-  { path: "/dashboard", label: "Dashboard", icon: "LayoutDashboard" },
-  { path: "/subscriptions", label: "Subscriptions", icon: "CreditCard" },
-  { path: "/analytics", label: "Analytics", icon: "BarChart3" },
-  { path: "/calendar", label: "Calendar", icon: "CalendarDays" },
-  { path: "/reports", label: "Reports", icon: "FileText" },
-  { path: "/settings", label: "Settings", icon: "Settings" },
-];
-
-const Sidebar = ({ open = false, onNavigate }) => {
-  const { signOut, user } = useAuth();
-
+const Sidebar = ({ open = false, collapsed = false, onNavigate, onCollapse }) => {
   return (
-    <aside className={`sidebar${open ? " open" : ""}`} data-tauri-drag-region>
+    <aside className={`sidebar${open ? " open" : ""}${collapsed ? " collapsed" : ""}`} data-tauri-drag-region>
       <div className="brand">
         <span className="brand-mark">
-          <Icon name="spark" size={18} />
+          <Icon name="Sparkles" size={18} strokeWidth={2} />
         </span>
         <span>SubTrack</span>
       </div>
       <nav className="nav">
-        {navItems.map((item) => (
+        {primaryNavItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
             onClick={onNavigate}
             className={({ isActive }) => `nav-link${isActive ? " active" : ""}`}
+            title={collapsed ? item.label : undefined}
+            end={item.path === "/"}
           >
             <Icon name={item.icon} size={18} strokeWidth={1.75} />
-            {item.label}
+            <span>{item.label}</span>
           </NavLink>
         ))}
       </nav>
       <div className="sidebar-footer">
-        <div className="sidebar-profile">
-          <div className="profile-avatar">
-            {user?.name?.[0]?.toUpperCase() || "S"}
-          </div>
-          <div className="profile-name">{user?.name || "Guest"}</div>
-        </div>
-        <button className="ghost-button compact" onClick={signOut}>
-          <Icon name="LogOut" size={18} strokeWidth={1.75} />
-          Logout
+        <button className="collapse-button" type="button" onClick={onCollapse} aria-label="Collapse sidebar">
+          <Icon name={collapsed ? "PanelLeftOpen" : "PanelLeftClose"} size={18} strokeWidth={1.8} />
+          <span>{collapsed ? "Expand" : "Collapse"}</span>
         </button>
       </div>
     </aside>

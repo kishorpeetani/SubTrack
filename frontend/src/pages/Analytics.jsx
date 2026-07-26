@@ -1,25 +1,32 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  LineChart,
-  Line,
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  CartesianGrid,
 } from "recharts";
-import Icon from "../components/Icon.jsx";
 import api from "../api/axios.js";
+import {
+  EmptyState,
+  MetricCard,
+  PageHeader,
+  SectionCard,
+} from "../components/ui.jsx";
 
 const colors = [
-  "#6366F1",
+  "#5B5CEB",
+  "#4F9CF9",
   "#10B981",
   "#F59E0B",
   "#EF4444",
-  "#0EA5E9",
   "#8B5CF6",
 ];
 
@@ -27,21 +34,34 @@ const formatCurrency = (value) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 0,
   }).format(Number(value || 0));
+
+const cycleMonths = {
+  Monthly: 1,
+  Quarterly: 3,
+  "Half Yearly": 6,
+  Yearly: 12,
+};
 
 const Analytics = () => {
   const [data, setData] = useState(null);
+  const [subscriptions, setSubscriptions] = useState([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const fetchAnalytics = async () => {
       setLoading(true);
       try {
-        const res = await api.get("/analytics");
-        setData(res.data.data);
+        const [analyticsRes, subscriptionsRes] = await Promise.all([
+          api.get("/analytics"),
+          api.get("/subscriptions", { params: { limit: 100 } }),
+        ]);
+        setData(analyticsRes.data.data);
+        setSubscriptions(subscriptionsRes.data.data || []);
       } catch (err) {
         setData(null);
+        setSubscriptions([]);
       } finally {
         setLoading(false);
       }
@@ -49,37 +69,64 @@ const Analytics = () => {
     fetchAnalytics();
   }, []);
 
-  const insights = useMemo(() => {
-    if (!data) return [];
-    const topCategory = data.categoryBreakdown?.[0] || {
-      name: "Unknown",
-      value: 0,
-    };
-    const highestExpense = data.categoryBreakdown?.reduce(
-      (best, current) => (current.value > best.value ? current : best),
-      topCategory
-    );
+  const expensiveServices = useMemo(() => {
+    return [...subscriptions]
+      .sort((a, b) => Number(b.price || 0) - Number(a.price || 0))
+      .slice(0, 5);
+  }, [subscriptions]);
+
+  const cycleMix = useMemo(() => {
+    const monthly = subscriptions.filter(
+      (item) => item.billingCycle === "Monthly"
+    ).length;
+    const yearly = subscriptions.filter(
+      (item) => item.billingCycle === "Yearly"
+    ).length;
     return [
-      `${Math.round(
-        (topCategory.value / (data.summary.monthlySpend || 1)) * 100
-      )}% spent on ${topCategory.name}`,
-      `Highest expense: ${highestExpense.name} ${formatCurrency(
-        highestExpense.value
-      )}`,
-      `${data.summary.upcomingRenewalsCount ?? 0} renewal next week`,
+      { name: "Monthly", value: monthly },
+      { name: "Yearly", value: yearly },
     ];
-  }, [data]);
+  }, [subscriptions]);
+
+  const upcomingSpend = useMemo(() => {
+    const now = new Date();
+    const soon = new Date();
+    soon.setDate(now.getDate() + 30);
+    return subscriptions
+      .filter(
+        (item) =>
+          item.nextBillingDate &&
+          new Date(item.nextBillingDate) >= now &&
+          new Date(item.nextBillingDate) <= soon
+      )
+      .reduce((sum, item) => sum + Number(item.price || 0), 0);
+  }, [subscriptions]);
+
+  const annualizedSpend = subscriptions.reduce((sum, item) => {
+    const months = cycleMonths[item.billingCycle] || 1;
+    return sum + (Number(item.price || 0) / months) * 12;
+  }, 0);
+
+  const insights = useMemo(() => {
+    const top = expensiveServices[0];
+    return [
+      top
+        ? `${top.name} is your highest-cost service at ${formatCurrency(
+            top.price
+          )}.`
+        : "Add subscriptions to identify high-cost services.",
+      `${formatCurrency(upcomingSpend)} is scheduled over the next 30 days.`,
+      "Review paused or duplicate services monthly to reduce recurring waste.",
+    ];
+  }, [expensiveServices, upcomingSpend]);
 
   return (
     <div className="page-stack analytics-page">
-      <div className="page-title-row">
-        <div>
-          <h1 className="page-title">Spending Analytics</h1>
-          <p className="muted">
-            Intelligent spending insights and renewal momentum.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Analytics"
+        subtitle="Understand spend, renewal pressure, and where you can simplify."
+        eyebrow="Insights"
+      />
 
       {loading ? (
         <div className="cards-grid">
@@ -93,59 +140,108 @@ const Analytics = () => {
         </div>
       ) : data ? (
         <>
+          <div className="cards-grid">
+            <MetricCard
+              icon="Wallet"
+              title="Monthly spend"
+              value={formatCurrency(data.summary?.monthlySpend)}
+              supportingText="Current recurring run-rate."
+              trend="+12%"
+            />
+            <MetricCard
+              icon="CalendarClock"
+              title="Upcoming spend"
+              value={formatCurrency(upcomingSpend)}
+              supportingText="Due over the next 30 days."
+              tone="warning"
+            />
+            <MetricCard
+              icon="Repeat"
+              title="Annualized spend"
+              value={formatCurrency(annualizedSpend)}
+              supportingText="Projected from billing cycles."
+              tone="success"
+            />
+            <MetricCard
+              icon="CreditCard"
+              title="Services tracked"
+              value={subscriptions.length}
+              supportingText="Across all categories."
+            />
+          </div>
+
           <div className="grid-2 analytics-grid">
-            <div className="card analytics-chart-card">
-              <div className="panel-header">
-                <h3 className="icon-title">
-                  <Icon name="TrendingUp" size={18} strokeWidth={2} />
-                  Monthly Trend
-                </h3>
-                <p className="muted">Your spend over the last 6 months.</p>
-              </div>
+            <SectionCard
+              title="Monthly Trend"
+              subtitle="Recurring cost momentum over time."
+              icon="TrendingUp"
+              className="analytics-chart-card"
+            >
               <div className="chart-frame">
                 <ResponsiveContainer width="100%" height={300}>
-                  <LineChart
-                    data={data.trend}
+                  <AreaChart
+                    data={data.trend || []}
                     margin={{ top: 16, right: 8, left: 0, bottom: 0 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <defs>
+                      <linearGradient
+                        id="analyticsGradient"
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop
+                          offset="5%"
+                          stopColor="#5B5CEB"
+                          stopOpacity={0.24}
+                        />
+                        <stop
+                          offset="95%"
+                          stopColor="#5B5CEB"
+                          stopOpacity={0}
+                        />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      opacity={0.18}
+                      vertical={false}
+                    />
                     <XAxis dataKey="name" tickLine={false} axisLine={false} />
                     <YAxis tickFormatter={(value) => formatCurrency(value)} />
                     <Tooltip formatter={(value) => formatCurrency(value)} />
-                    <Line
+                    <Area
                       type="monotone"
                       dataKey="value"
-                      stroke="#7C3AED"
+                      stroke="#5B5CEB"
                       strokeWidth={3}
-                      dot={{ r: 3 }}
+                      fill="url(#analyticsGradient)"
+                      dot={false}
                     />
-                  </LineChart>
+                  </AreaChart>
                 </ResponsiveContainer>
               </div>
-            </div>
+            </SectionCard>
 
-            <div className="card analytics-chart-card">
-              <div className="panel-header">
-                <h3 className="icon-title">
-                  <Icon name="PieChart" size={18} strokeWidth={2} />
-                  Category Breakdown
-                </h3>
-                <p className="muted">
-                  Where your subscription budget is going.
-                </p>
-              </div>
+            <SectionCard
+              title="Category Breakdown"
+              subtitle="Where your budget is going."
+              icon="PieChart"
+              className="analytics-chart-card"
+            >
               <div className="chart-frame donut-frame">
-                <ResponsiveContainer width="100%" height={300}>
+                <ResponsiveContainer width="100%" height={260}>
                   <PieChart>
                     <Pie
-                      data={data.categoryBreakdown}
+                      data={data.categoryBreakdown || []}
                       dataKey="value"
                       nameKey="name"
                       innerRadius={58}
                       outerRadius={100}
                       paddingAngle={4}
                     >
-                      {data.categoryBreakdown.map((entry, index) => (
+                      {(data.categoryBreakdown || []).map((entry, index) => (
                         <Cell
                           key={entry.name}
                           fill={colors[index % colors.length]}
@@ -168,51 +264,77 @@ const Analytics = () => {
                   </div>
                 ))}
               </div>
-            </div>
+            </SectionCard>
           </div>
 
-          <div className="grid-2 analytics-grid bottom-grid">
-            <div className="card heatmap-panel">
-              <div className="panel-header">
-                <h3 className="icon-title">
-                  <Icon name="Activity" size={18} strokeWidth={2} />
-                  Spending Heatmap
-                </h3>
-                <p className="muted">
-                  Monthly pace of renewals and cost intensity.
-                </p>
+          <div className="grid-2 analytics-grid">
+            <SectionCard
+              title="Monthly vs Yearly"
+              subtitle="Billing cadence mix."
+              icon="Repeat"
+            >
+              <div className="chart-frame compact-chart">
+                <ResponsiveContainer width="100%" height={220}>
+                  <BarChart data={cycleMix}>
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      opacity={0.18}
+                      vertical={false}
+                    />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} />
+                    <YAxis
+                      allowDecimals={false}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip />
+                    <Bar dataKey="value" fill="#5B5CEB" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
               </div>
-              <div className="heatmap-list">
-                {data.trend?.map((item) => (
-                  <div key={item.name} className="heatmap-row">
-                    <span>{item.name}</span>
-                    <div className="heatmap-bar">
-                      <div
-                        className="heatmap-fill"
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            (item.value / (data.summary.monthlySpend || 1)) *
-                              100
-                          )}%`,
-                        }}
-                      />
+            </SectionCard>
+
+            <SectionCard
+              title="Top Expensive Services"
+              subtitle="Highest individual subscription costs."
+              icon="ArrowUpRight"
+            >
+              <div className="recent-list">
+                {expensiveServices.map((item) => (
+                  <div className="recent-item" key={item._id}>
+                    <div className="recent-left">
+                      <span className="service-logo">
+                        {item.name?.[0]?.toUpperCase() || "S"}
+                      </span>
+                      <div>
+                        <div className="recent-name">{item.name}</div>
+                        <div className="muted">{item.category || "Others"}</div>
+                      </div>
                     </div>
+                    <strong>{formatCurrency(item.price)}</strong>
                   </div>
                 ))}
               </div>
-            </div>
+            </SectionCard>
+          </div>
 
-            <div className="card insights-panel">
-              <div className="panel-header">
-                <h3 className="icon-title">
-                  <Icon name="Lightbulb" size={18} strokeWidth={2} />
-                  Insights
-                </h3>
-                <p className="muted">
-                  Actionable observations from your subscription data.
-                </p>
+          <div className="grid-2 analytics-grid">
+            <SectionCard
+              title="Upcoming Spending"
+              subtitle="Near-term renewal pressure."
+              icon="CalendarClock"
+            >
+              <div className="metric-value">
+                {formatCurrency(upcomingSpend)}
               </div>
+              <p className="muted">Expected renewals in the next 30 days.</p>
+            </SectionCard>
+
+            <SectionCard
+              title="Savings Insights"
+              subtitle="Practical observations from your subscription data."
+              icon="Lightbulb"
+            >
               <ul className="insights-list">
                 {insights.map((insight) => (
                   <li key={insight} className="insight-item">
@@ -220,15 +342,16 @@ const Analytics = () => {
                   </li>
                 ))}
               </ul>
-            </div>
+            </SectionCard>
           </div>
         </>
       ) : (
-        <div className="card empty-state">
-          <h3>No analytics data</h3>
-          <p className="muted">
-            Add subscriptions to unlock intelligent insights.
-          </p>
+        <div className="section-card">
+          <EmptyState
+            icon="ChartNoAxesColumn"
+            title="No analytics data"
+            description="Add subscriptions to unlock intelligent insights."
+          />
         </div>
       )}
     </div>

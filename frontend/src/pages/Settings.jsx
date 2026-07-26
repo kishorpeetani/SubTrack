@@ -1,11 +1,19 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import Icon from "../components/Icon.jsx";
+import { AppButton, PageHeader, SectionCard } from "../components/ui.jsx";
+
+const settingsTabs = [
+  { id: "general", title: "General", icon: "Settings" },
+  { id: "notifications", title: "Notifications", icon: "Bell" },
+  { id: "reminders", title: "Reminder Preferences", icon: "Clock3" },
+  { id: "appearance", title: "Appearance", icon: "Palette" },
+  { id: "account", title: "Account", icon: "User" },
+];
 
 const Settings = () => {
   const { user, updateProfile, changePassword, signOut } = useAuth();
-
-  const [activeTab, setActiveTab] = useState("profile");
+  const [activeTab, setActiveTab] = useState("general");
   const [profileForm, setProfileForm] = useState({
     name: "",
     email: "",
@@ -14,6 +22,9 @@ const Settings = () => {
   const [preferences, setPreferences] = useState({
     currency: "INR",
     reminderDays: 3,
+    emailReminders: true,
+    weeklyDigest: false,
+    theme: "system",
   });
   const [passwordForm, setPasswordForm] = useState({
     currentPassword: "",
@@ -73,33 +84,22 @@ const Settings = () => {
     profileForm.avatar ||
     `https://ui-avatars.com/api/?name=${encodeURIComponent(
       profileForm.name || "User"
-    )}&background=6366F1&color=ffffff`;
+    )}&background=5B5CEB&color=ffffff`;
 
   return (
     <div className="settings-page page-stack">
-      <div className="page-title-row settings-header">
-        <div>
-          <h1 className="page-title">Settings</h1>
-          <p className="muted">
-            Profile, preferences, and security in one polished workspace.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Profile"
+        subtitle="Manage your account identity and the way SubTrack keeps you informed."
+        eyebrow="Account"
+      />
 
       {message && <div className="toast-message small success">{message}</div>}
       {error && <div className="toast-message small error">{error}</div>}
 
       <div className="settings-shell">
-        <aside className="settings-nav card">
-          {[
-            { id: "profile", title: "Profile", icon: "User" },
-            {
-              id: "preferences",
-              title: "Preferences",
-              icon: "SlidersHorizontal",
-            },
-            { id: "security", title: "Security", icon: "ShieldCheck" },
-          ].map((tab) => (
+        <aside className="settings-nav section-card">
+          {settingsTabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
@@ -113,15 +113,23 @@ const Settings = () => {
         </aside>
 
         <div className="settings-content">
-          {activeTab === "profile" && (
-            <div className="card settings-card">
-              <h2>Profile</h2>
+          {activeTab === "general" && (
+            <SectionCard
+              title="General"
+              subtitle="Workspace defaults and account identity."
+              icon="Settings"
+              className="settings-card"
+            >
               <form onSubmit={handleProfileSubmit} className="settings-form">
                 <div className="avatar-row">
                   <div
                     className="avatar-preview"
                     style={{ backgroundImage: `url(${avatarUrl})` }}
                   />
+                  <div>
+                    <strong>{profileForm.name || "User"}</strong>
+                    <p className="muted">Primary SubTrack workspace owner.</p>
+                  </div>
                 </div>
                 <label className="field">
                   <span>Name</span>
@@ -149,13 +157,69 @@ const Settings = () => {
                   />
                 </label>
               </form>
-            </div>
+            </SectionCard>
           )}
 
-          {activeTab === "preferences" && (
-            <div className="card settings-card">
-              <h2>Preferences</h2>
+          {activeTab === "notifications" && (
+            <SectionCard
+              title="Notifications"
+              subtitle="Choose how SubTrack should contact you."
+              icon="Bell"
+              className="settings-card"
+            >
               <div className="settings-form">
+                <label className="check-row">
+                  <input
+                    type="checkbox"
+                    checked={preferences.emailReminders}
+                    onChange={(e) =>
+                      setPreferences({
+                        ...preferences,
+                        emailReminders: e.target.checked,
+                      })
+                    }
+                  />
+                  <span>Email renewal reminders</span>
+                </label>
+                <label className="check-row">
+                  <input
+                    type="checkbox"
+                    checked={preferences.weeklyDigest}
+                    onChange={(e) =>
+                      setPreferences({
+                        ...preferences,
+                        weeklyDigest: e.target.checked,
+                      })
+                    }
+                  />
+                  <span>Weekly spending digest</span>
+                </label>
+              </div>
+            </SectionCard>
+          )}
+
+          {activeTab === "reminders" && (
+            <SectionCard
+              title="Reminder Preferences"
+              subtitle="Default reminder behavior for new subscriptions."
+              icon="Clock3"
+              className="settings-card"
+            >
+              <div className="settings-form">
+                <label className="field">
+                  <span>Default reminder days</span>
+                  <input
+                    type="number"
+                    min="1"
+                    value={preferences.reminderDays}
+                    onChange={(e) =>
+                      setPreferences({
+                        ...preferences,
+                        reminderDays: Number(e.target.value),
+                      })
+                    }
+                  />
+                </label>
                 <label className="field">
                   <span>Currency</span>
                   <select
@@ -172,34 +236,46 @@ const Settings = () => {
                     <option value="EUR">EUR</option>
                   </select>
                 </label>
-                <label className="field">
-                  <span>Default reminder days</span>
-                  <input
-                    type="number"
-                    min="1"
-                    value={preferences.reminderDays}
-                    onChange={(e) =>
-                      setPreferences({
-                        ...preferences,
-                        reminderDays: Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
               </div>
-            </div>
+            </SectionCard>
           )}
 
-          {activeTab === "security" && (
-            <div className="card settings-card">
-              <h2>Security</h2>
+          {activeTab === "appearance" && (
+            <SectionCard
+              title="Appearance"
+              subtitle="Visual preferences for the workspace."
+              icon="Palette"
+              className="settings-card"
+            >
+              <label className="field">
+                <span>Theme</span>
+                <select
+                  value={preferences.theme}
+                  onChange={(e) =>
+                    setPreferences({ ...preferences, theme: e.target.value })
+                  }
+                >
+                  <option value="system">System</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </label>
+            </SectionCard>
+          )}
+
+          {activeTab === "account" && (
+            <SectionCard
+              title="Account"
+              subtitle="Password and session controls."
+              icon="User"
+              className="settings-card"
+            >
               <form onSubmit={handlePasswordSubmit} className="settings-form">
                 <label className="field">
                   <span>Current password</span>
                   <input
                     type="password"
                     value={passwordForm.currentPassword}
-                    name="currentPassword"
                     onChange={(e) =>
                       setPasswordForm({
                         ...passwordForm,
@@ -214,7 +290,6 @@ const Settings = () => {
                   <input
                     type="password"
                     value={passwordForm.newPassword}
-                    name="newPassword"
                     onChange={(e) =>
                       setPasswordForm({
                         ...passwordForm,
@@ -229,7 +304,6 @@ const Settings = () => {
                   <input
                     type="password"
                     value={passwordForm.confirmPassword}
-                    name="confirmPassword"
                     onChange={(e) =>
                       setPasswordForm({
                         ...passwordForm,
@@ -239,24 +313,11 @@ const Settings = () => {
                     required
                   />
                 </label>
-                <button
-                  className="primary-button"
-                  type="submit"
-                  disabled={loading}
-                >
+                <AppButton type="submit" disabled={loading}>
                   Change password
-                </button>
+                </AppButton>
               </form>
-              <div className="security-actions">
-                <button
-                  className="ghost-button"
-                  type="button"
-                  onClick={signOut}
-                >
-                  Logout everywhere
-                </button>
-              </div>
-            </div>
+            </SectionCard>
           )}
         </div>
       </div>

@@ -8,7 +8,6 @@ import ForgotPassword from "./pages/ForgotPassword.jsx";
 import OtpVerification from "./pages/OtpVerification.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
-import Calendar from "./pages/Calendar.jsx";
 import Settings from "./pages/Settings.jsx";
 import Reports from "./pages/Reports.jsx";
 import Subscriptions from "./pages/Subscriptions.jsx";
@@ -34,7 +33,7 @@ const App = () => {
       >
         <Route index element={<Dashboard />} />
         <Route path="dashboard" element={<Navigate to="/" replace />} />
-        <Route path="calendar" element={<Calendar />} />
+        <Route path="calendar" element={<Navigate to="/" replace />} />
         <Route path="subscriptions" element={<Subscriptions />} />
         <Route path="analytics" element={<Analytics />} />
         <Route path="reports" element={<Reports />} />

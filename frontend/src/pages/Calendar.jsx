@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../api/axios.js";
 import Icon from "../components/Icon.jsx";
+import { EmptyState, PageHeader, SectionCard } from "../components/ui.jsx";
 
 const formatCurrency = (value) =>
   new Intl.NumberFormat("en-IN", {
@@ -62,10 +63,16 @@ const Calendar = () => {
 
   return (
     <div className="page-stack calendar-page">
-      <div className="card calendar-panel">
+      <PageHeader
+        title="Calendar"
+        subtitle="See upcoming renewals in a monthly planning view."
+        eyebrow="Renewals"
+      />
+
+      <SectionCard className="calendar-panel">
         <div className="calendar-header">
           <div>
-            <h1 className="page-title">{monthLabel}</h1>
+            <h2 className="section-title">{monthLabel}</h2>
             <p className="muted">{year}</p>
           </div>
           <div className="calendar-nav">
@@ -125,7 +132,17 @@ const Calendar = () => {
             ))}
           </div>
         )}
-      </div>
+      </SectionCard>
+
+      {!loading && subscriptions.length === 0 && (
+        <SectionCard>
+          <EmptyState
+            icon="CalendarClock"
+            title="No renewals on the calendar"
+            description="Add subscriptions to populate renewal dates."
+          />
+        </SectionCard>
+      )}
 
       {selected && (
         <div

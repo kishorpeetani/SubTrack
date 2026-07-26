@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../api/axios.js";
+import { AppButton, EmptyState, PageHeader, SectionCard } from "../components/ui.jsx";
 
 const Notifications = () => {
   const [items, setItems] = useState([]);
@@ -45,17 +46,20 @@ const Notifications = () => {
   };
 
   return (
-    <div>
-      <div className="page-title-row">
-        <h1 className="page-title">Notifications</h1>
-        <button className="ghost-button" onClick={markAll}>
-          Mark all as read
-        </button>
-      </div>
+    <div className="page-stack notifications-page-shell">
+      <PageHeader
+        title="Notifications"
+        subtitle="Review subscription alerts and renewal updates."
+        action={
+          <AppButton variant="secondary" icon="CheckCheck" onClick={markAll}>
+            Mark all as read
+          </AppButton>
+        }
+      />
 
       {message && <div className="toast-message small">{message}</div>}
 
-      <div className="card glass notifications-page">
+      <SectionCard title="Inbox" subtitle="Recent alerts from your subscription workspace." icon="Bell">
         {loading && (
           <div className="cards-grid">
             {[1, 2, 3].map((i) => (
@@ -69,12 +73,11 @@ const Notifications = () => {
         )}
 
         {!loading && items.length === 0 && (
-          <div className="empty-state">
-            <h3>No notifications yet</h3>
-            <p className="muted">
-              Your renewals and expired alerts will appear here.
-            </p>
-          </div>
+          <EmptyState
+            icon="BellOff"
+            title="No notifications yet"
+            description="Your renewals and expired alerts will appear here."
+          />
         )}
 
         {!loading && items.length > 0 && (
@@ -102,7 +105,7 @@ const Notifications = () => {
             ))}
           </div>
         )}
-      </div>
+      </SectionCard>
     </div>
   );
 };

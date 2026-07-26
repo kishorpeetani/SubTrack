@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import api from "../api/axios.js";
+import Icon from "./Icon.jsx";
 
 const NotificationBell = () => {
   const [open, setOpen] = useState(false);
@@ -53,7 +54,7 @@ const NotificationBell = () => {
         aria-label="Notifications"
         title="Notifications"
       >
-        <span className="bell-icon" />
+        <Icon name="Bell" size={18} strokeWidth={1.9} />
         {unreadCount > 0 && <span className="badge">{unreadCount}</span>}
       </button>
       {open && (

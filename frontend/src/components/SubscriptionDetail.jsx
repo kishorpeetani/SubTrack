@@ -1,3 +1,6 @@
+import Icon from "./Icon.jsx";
+import { AppButton, EmptyState, SectionCard, StatusBadge } from "./ui.jsx";
+
 const formatCurrency = (value) =>
   new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -7,41 +10,80 @@ const formatCurrency = (value) =>
 
 const displayDate = (value) => (value ? new Date(value).toLocaleDateString() : "-");
 
-const SubscriptionDetail = ({ item, onClose }) => {
+const DetailField = ({ label, value }) => (
+  <div className="detail-field">
+    <span>{label}</span>
+    <strong>{value || "-"}</strong>
+  </div>
+);
+
+const SubscriptionDetail = ({ item, onClose, onEdit, onDelete, onRenew, onCancel, onArchive }) => {
   if (!item) return null;
 
-  const fields = [
-    ["Category", item.category],
-    ["Price", formatCurrency(item.price)],
-    ["Billing cycle", item.billingCycle],
-    ["Start date", displayDate(item.startDate)],
-    ["Next billing", displayDate(item.nextBillingDate)],
-    ["Payment method", item.paymentMethod || "-"],
-    ["Website", item.website || "-"],
-    ["Notes", item.notes || "-"],
-  ];
-
   return (
-    <div className="modal-panel card">
-      <div className="section-header">
-        <div>
-          <h3>{item.name}</h3>
-          <span className={`status-badge ${item.status || "active"}`}>{item.status || "active"}</span>
+    <aside className="detail-drawer">
+      <div className="drawer-header">
+        <div className="drawer-title-row">
+          <span className="service-logo large">{item.name?.[0]?.toUpperCase() || "S"}</span>
+          <div>
+            <h2>{item.name}</h2>
+            <StatusBadge status={item.status || "active"}>{item.status || "active"}</StatusBadge>
+          </div>
         </div>
         <button className="icon-button close-button" onClick={onClose} aria-label="Close">
-          x
+          <Icon name="X" size={18} />
         </button>
       </div>
 
-      <div className="detail-grid">
-        {fields.map(([label, value]) => (
-          <div key={label} className="detail-field">
-            <span>{label}</span>
-            <strong>{value}</strong>
+      <div className="drawer-content">
+        <SectionCard title="General Information" icon="Info">
+          <div className="detail-grid">
+            <DetailField label="Category" value={item.category || "Others"} />
+            <DetailField label="Price" value={formatCurrency(item.price)} />
+            <DetailField label="Payment method" value={item.paymentMethod} />
+            <DetailField label="Website" value={item.website} />
+            <DetailField label="Notes" value={item.notes} />
           </div>
-        ))}
+        </SectionCard>
+
+        <SectionCard title="Renewal Information" icon="RefreshCw">
+          <div className="detail-grid">
+            <DetailField label="Billing cycle" value={item.billingCycle} />
+            <DetailField label="Start date" value={displayDate(item.startDate)} />
+            <DetailField label="Next billing" value={displayDate(item.nextBillingDate)} />
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Reminder Settings" icon="Bell">
+          <div className="detail-grid">
+            <DetailField label="Reminder time" value={item.reminderTime || "09:00"} />
+            <DetailField label="Timezone" value={item.timezone || "Asia/Kolkata"} />
+            <DetailField
+              label="Reminder offsets"
+              value={(item.reminderDaysBefore || [item.reminderDays ?? 3]).map((day) => `${day}d`).join(", ")}
+            />
+          </div>
+        </SectionCard>
+
+        <SectionCard title="Billing History" icon="Receipt">
+          <EmptyState icon="ReceiptText" title="No billing history yet" description="Renewal records will appear here as subscriptions are renewed." />
+        </SectionCard>
+
+        <SectionCard title="Reminder History" icon="History">
+          <EmptyState icon="BellRing" title="No reminder history yet" description="Reminder delivery records will appear here after scheduled reminders run." />
+        </SectionCard>
+
+        <SectionCard title="Actions" icon="Zap">
+          <div className="drawer-actions">
+            <AppButton icon="Pencil" onClick={onEdit}>Edit</AppButton>
+            <AppButton variant="secondary" icon="RefreshCw" onClick={onRenew}>Renew</AppButton>
+            <AppButton variant="secondary" icon="PauseCircle" onClick={onCancel}>Cancel</AppButton>
+            <AppButton variant="secondary" icon="Archive" onClick={onArchive}>Archive</AppButton>
+            <AppButton variant="danger" icon="Trash2" onClick={onDelete}>Delete</AppButton>
+          </div>
+        </SectionCard>
       </div>
-    </div>
+    </aside>
   );
 };
 

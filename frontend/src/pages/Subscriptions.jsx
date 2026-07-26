@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "react-router-dom";
 import api from "../api/axios.js";
 import SubscriptionForm from "../components/SubscriptionForm.jsx";
 import SubscriptionDetail from "../components/SubscriptionDetail.jsx";
 import Icon from "../components/Icon.jsx";
 import ConfirmationModal from "../components/ConfirmationModal.jsx";
+import {
+  AppButton,
+  AppInput,
+  EmptyState,
+  PageHeader,
+  StatusBadge,
+} from "../components/ui.jsx";
 
 const categories = [
   "All",
@@ -47,9 +55,10 @@ const daysUntil = (dateValue) => {
 };
 
 const Subscriptions = () => {
+  const location = useLocation();
   const [items, setItems] = useState([]);
   const [filters, setFilters] = useState({
-    q: "",
+    q: new URLSearchParams(location.search).get("q") || "",
     category: "All",
     status: "All",
     sort: "createdAt_desc",
@@ -62,6 +71,8 @@ const Subscriptions = () => {
   const [showForm, setShowForm] = useState(false);
   const [showDelete, setShowDelete] = useState(null);
   const [message, setMessage] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 9;
 
   const params = useMemo(
     () => ({
@@ -74,6 +85,12 @@ const Subscriptions = () => {
     }),
     [filters]
   );
+
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const paginatedItems = useMemo(() => {
+    const start = (page - 1) * pageSize;
+    return items.slice(start, start + pageSize);
+  }, [items, page]);
 
   const fetchSubscriptions = async () => {
     setLoading(true);
@@ -94,8 +111,14 @@ const Subscriptions = () => {
     fetchSubscriptions();
   }, [params]);
 
+  useEffect(() => {
+    const nextQuery = new URLSearchParams(location.search).get("q") || "";
+    setFilters((current) => ({ ...current, q: nextQuery }));
+  }, [location.search]);
+
   const updateFilter = (name, value) => {
     setFilters((current) => ({ ...current, [name]: value }));
+    setPage(1);
     if (name === "view") {
       try {
         localStorage.setItem("subtrack_view", value);
@@ -181,18 +204,25 @@ const Subscriptions = () => {
     <div className="page-stack subscriptions-page">
       {message && <div className="toast-message small success">{message}</div>}
 
+      <PageHeader
+        title="Subscriptions"
+        subtitle="Track renewals, reminders, and recurring spend in one place."
+        action={
+          <AppButton icon="Plus" onClick={openCreate}>
+            Add Subscription
+          </AppButton>
+        }
+      />
+
       <div className="subscriptions-toolbar">
         <div className="toolbar-row">
-          <h1 className="page-title">Subscriptions</h1>
           <div className="toolbar-actions">
-            <div className="search-field">
-              <Icon name="Search" size={18} strokeWidth={2} />
-              <input
-                placeholder="Search"
-                value={filters.q}
-                onChange={(e) => updateFilter("q", e.target.value)}
-              />
-            </div>
+            <AppInput
+              icon="Search"
+              placeholder="Search"
+              value={filters.q}
+              onChange={(e) => updateFilter("q", e.target.value)}
+            />
             <div className="toolbar-filters">
               <select
                 value={filters.category}
@@ -203,13 +233,7 @@ const Subscriptions = () => {
                 ))}
               </select>
             </div>
-            <button className="primary-button" onClick={openCreate}>
-              <Icon name="Plus" size={18} strokeWidth={2.5} />
-              Add Subscription
-            </button>
           </div>
-        </div>
-        <div className="toolbar-row">
           <div className="toolbar-secondary-filters">
             <select
               value={filters.status}
@@ -266,14 +290,20 @@ const Subscriptions = () => {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="card empty-state">
-          <h3>No subscriptions found</h3>
-          <p className="muted">
-            Add your first subscription or refine your filters.
-          </p>
+        <div className="section-card">
+          <EmptyState
+            icon="SearchX"
+            title="No subscriptions found"
+            description="Add your first subscription or refine your filters."
+            action={
+              <AppButton icon="Plus" onClick={openCreate}>
+                Add Subscription
+              </AppButton>
+            }
+          />
         </div>
       ) : filters.view === "table" ? (
-        <div className="card subscriptions-table">
+        <div className="section-card subscriptions-table">
           <div className="table-head subscription-row">
             <div>Service</div>
             <div>Category</div>
@@ -282,7 +312,7 @@ const Subscriptions = () => {
             <div>Status</div>
             <div>Actions</div>
           </div>
-          {items.map((subscription) => (
+          {paginatedItems.map((subscription) => (
             <div key={subscription._id} className="subscription-row">
               <button
                 className="service-cell"
@@ -300,11 +330,9 @@ const Subscriptions = () => {
               <div>{formatCurrency(subscription.price)}</div>
               <div>{displayDate(subscription.nextBillingDate)}</div>
               <div>
-                <span
-                  className={`status-badge ${subscription.status || "active"}`}
-                >
+                <StatusBadge status={subscription.status || "active"}>
                   {subscription.status || "active"}
-                </span>
+                </StatusBadge>
               </div>
               <div className="row-actions">
                 <button
@@ -331,8 +359,11 @@ const Subscriptions = () => {
         </div>
       ) : (
         <div className="subscriptions-grid">
-          {items.map((subscription) => (
-            <div key={subscription._id} className="card subscription-card">
+          {paginatedItems.map((subscription) => (
+            <div
+              key={subscription._id}
+              className="section-card subscription-card"
+            >
               <div className="subscription-card-top">
                 <span className="service-logo large">
                   {subscription.name?.[0]?.toUpperCase() || "S"}
@@ -355,6 +386,12 @@ const Subscriptions = () => {
                 </div>
               </div>
               <div className="subscription-card-actions">
+                <button
+                  className="ghost-button compact"
+                  onClick={() => setDetail(subscription)}
+                >
+                  Details
+                </button>
                 <button
                   className="icon-button"
                   onClick={() => openEdit(subscription)}
@@ -382,6 +419,32 @@ const Subscriptions = () => {
         </div>
       )}
 
+      {!loading && items.length > pageSize && (
+        <div className="pagination-bar">
+          <span>
+            Page {page} of {totalPages}
+          </span>
+          <div className="row-actions">
+            <button
+              className="ghost-button compact"
+              disabled={page === 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              Previous
+            </button>
+            <button
+              className="ghost-button compact"
+              disabled={page === totalPages}
+              onClick={() =>
+                setPage((current) => Math.min(totalPages, current + 1))
+              }
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+
       {showForm && (
         <div className="modal" role="dialog" aria-modal="true">
           <SubscriptionForm
@@ -395,7 +458,7 @@ const Subscriptions = () => {
 
       {detail && (
         <div
-          className="modal"
+          className="drawer-backdrop"
           role="dialog"
           aria-modal="true"
           onClick={(e) => e.target === e.currentTarget && setDetail(null)}
@@ -408,6 +471,9 @@ const Subscriptions = () => {
               setDetail(null);
               openEdit(detail);
             }}
+            onRenew={() => handleRenew(detail)}
+            onCancel={() => handleCancel(detail)}
+            onArchive={() => handleArchive(detail)}
           />
         </div>
       )}

@@ -5,7 +5,27 @@ import {
   downloadPdfReport,
   formatCurrency,
 } from "../utils/reportUtils.js";
+import {
+  AppButton,
+  MetricCard,
+  PageHeader,
+  SectionCard,
+} from "../components/ui.jsx";
 import Icon from "../components/Icon.jsx";
+
+const categories = [
+  "All",
+  "Entertainment",
+  "Music",
+  "Productivity",
+  "Cloud Services",
+  "Education",
+  "Shopping",
+  "Gaming",
+  "Finance",
+  "Others",
+];
+const statuses = ["All", "active", "paused", "cancelled", "expired"];
 
 const Reports = () => {
   const [subscriptions, setSubscriptions] = useState([]);
@@ -13,6 +33,10 @@ const Reports = () => {
   const [message, setMessage] = useState("");
   const [reportType, setReportType] = useState("monthly");
   const [range, setRange] = useState("Last 30 days");
+  const [category, setCategory] = useState("All");
+  const [status, setStatus] = useState("All");
+  const [includeAnalytics, setIncludeAnalytics] = useState(true);
+  const [recentExports, setRecentExports] = useState([]);
 
   const fetchSubscriptions = async () => {
     setLoading(true);
@@ -38,9 +62,7 @@ const Reports = () => {
         "Half Yearly": 6,
         Yearly: 12,
       };
-      const months = cycleMap[sub.billingCycle] || 1;
-      const monthly = (sub.price || 0) / months;
-      return sum + monthly;
+      return sum + (sub.price || 0) / (cycleMap[sub.billingCycle] || 1);
     }, 0);
 
     return {
@@ -57,14 +79,31 @@ const Reports = () => {
     };
   }, [subscriptions]);
 
+  const rememberExport = (format) => {
+    setRecentExports((current) =>
+      [
+        {
+          id: `${format}-${Date.now()}`,
+          format,
+          range,
+          reportType,
+          createdAt: new Date(),
+        },
+        ...current,
+      ].slice(0, 5)
+    );
+  };
+
   const exportCsv = () => {
     downloadCsvReport(subscriptions);
+    rememberExport("CSV");
     setMessage("CSV export started");
     setTimeout(() => setMessage(""), 2200);
   };
 
   const exportPdf = () => {
     downloadPdfReport(subscriptions, summary);
+    rememberExport("PDF");
     setMessage("PDF export started");
     setTimeout(() => setMessage(""), 2200);
   };
@@ -73,15 +112,64 @@ const Reports = () => {
     <div className="page-stack reports-page">
       {message && <div className="toast-message small success">{message}</div>}
 
-      <div className="card report-panel">
-        <div className="panel-header">
-          <div>
-            <h1 className="page-title">Export Reports</h1>
-            <p className="muted">
-              Download subscription summaries and reports instantly.
-            </p>
-          </div>
+      <PageHeader
+        title="Reports"
+        subtitle="Export the subscriptions data you need, when you need it."
+        eyebrow="Exports"
+      />
+
+      <div className="cards-grid">
+        <MetricCard
+          icon="Wallet"
+          title="Monthly spend"
+          value={formatCurrency(summary.monthlySpend)}
+          supportingText="Normalized by billing cycle."
+        />
+        <MetricCard
+          icon="CalendarClock"
+          title="Upcoming renewals"
+          value={summary.upcomingRenewals}
+          supportingText="Due in the next 7 days."
+          tone="warning"
+        />
+        <MetricCard
+          icon="CreditCard"
+          title="Subscriptions"
+          value={summary.totalSubscriptions}
+          supportingText="Included in exports."
+          tone="success"
+        />
+      </div>
+
+      <SectionCard
+        title="Quick Export"
+        subtitle="Fast downloads for CSV or PDF sharing."
+        icon="Zap"
+      >
+        <div className="export-grid">
+          <button type="button" onClick={exportCsv} disabled={loading}>
+            <Icon name="FileSpreadsheet" size={20} />
+            <strong>CSV</strong>
+            <span>Spreadsheet-friendly subscription list.</span>
+          </button>
+          <button type="button" onClick={exportPdf} disabled={loading}>
+            <Icon name="FileText" size={20} />
+            <strong>PDF</strong>
+            <span>Polished summary for sharing.</span>
+          </button>
+          <button type="button" disabled>
+            <Icon name="Sheet" size={20} />
+            <strong>Excel</strong>
+            <span>Coming soon.</span>
+          </button>
         </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Custom Report Generator"
+        subtitle="Filter by time range, category, and status before exporting."
+        icon="SlidersHorizontal"
+      >
         <div className="report-form">
           <div className="report-filters">
             <select value={range} onChange={(e) => setRange(e.target.value)}>
@@ -97,27 +185,71 @@ const Reports = () => {
               <option value="annual">Annual summary</option>
               <option value="renewals">Renewal schedule</option>
             </select>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              {categories.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+            <select value={status} onChange={(e) => setStatus(e.target.value)}>
+              {statuses.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
           </div>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={includeAnalytics}
+              onChange={(e) => setIncludeAnalytics(e.target.checked)}
+            />
+            <span>Include analytics summary</span>
+          </label>
           <div className="report-actions">
-            <button
-              className="ghost-button"
-              onClick={exportCsv}
-              disabled={loading}
-            >
-              <Icon name="Download" size={18} />
-              Export CSV
-            </button>
-            <button
-              className="primary-button"
-              onClick={exportPdf}
-              disabled={loading}
-            >
-              <Icon name="Download" size={18} />
-              Export PDF
-            </button>
+            <AppButton icon="FileText" onClick={exportPdf} disabled={loading}>
+              Generate Report
+            </AppButton>
           </div>
         </div>
-      </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Recent Exports"
+        subtitle="A quick history of the most recent export actions."
+        icon="History"
+      >
+        <div className="mini-table">
+          <div className="mini-row table-head">
+            <div>Format</div>
+            <div>Type</div>
+            <div>Range</div>
+            <div>Created</div>
+          </div>
+          {(recentExports.length
+            ? recentExports
+            : [
+                {
+                  id: "empty",
+                  format: "None yet",
+                  reportType: "-",
+                  range: "-",
+                  createdAt: null,
+                },
+              ]
+          ).map((item) => (
+            <div className="mini-row" key={item.id}>
+              <div>{item.format}</div>
+              <div>{item.reportType}</div>
+              <div>{item.range}</div>
+              <div>
+                {item.createdAt ? item.createdAt.toLocaleTimeString() : "-"}
+              </div>
+            </div>
+          ))}
+        </div>
+      </SectionCard>
     </div>
   );
 };
