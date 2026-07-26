@@ -1,16 +1,17 @@
 import Subscription from "../models/subscription.model.js";
-import { advanceToNextBillingCycle, getNextBillingDate, getNextReminderAt } from "../src/utils/date.utils.js";
+import { advanceToNextBillingCycle, getNextBillingDate, getReminderDates } from "../src/utils/date.utils.js";
 
 const reminderScheduleFields = [
     'startDate',
     'billingCycle',
     'reminderDays',
+    'reminderDaysBefore',
     'reminderTime',
     'timezone',
     'nextBillingDate',
 ];
 
-const defaultReminderDays = 3;
+const defaultReminderDaysBefore = [3];
 const defaultReminderTime = '09:00';
 const defaultTimezone = 'Asia/Kolkata';
 
@@ -18,36 +19,63 @@ const hasReminderScheduleChanges = (updates) => {
     return reminderScheduleFields.some((field) => Object.prototype.hasOwnProperty.call(updates, field));
 };
 
+const normalizeReminderDaysBefore = (source = {}) => {
+    if (Array.isArray(source.reminderDaysBefore) && source.reminderDaysBefore.length) {
+        return source.reminderDaysBefore;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(source, 'reminderDays')) {
+        return [source.reminderDays];
+    }
+
+    return defaultReminderDaysBefore;
+};
+
+const normalizeReminderPayload = (payload) => {
+    const normalized = { ...payload };
+
+    if (Object.prototype.hasOwnProperty.call(normalized, 'reminderDays')) {
+        normalized.reminderDaysBefore = [normalized.reminderDays];
+        delete normalized.reminderDays;
+    }
+
+    return normalized;
+};
+
 export function prepareReminderData(subscription, updates = {}) {
     const nextBillingDate = updates.nextBillingDate || subscription.nextBillingDate || getNextBillingDate({
         startDate: updates.startDate || subscription.startDate,
         billingCycle: updates.billingCycle || subscription.billingCycle,
     });
-    const nextReminderAt = getNextReminderAt({
+    const reminderDates = getReminderDates({
         nextBillingDate,
-        reminderDays: updates.reminderDays ?? subscription.reminderDays ?? defaultReminderDays,
+        reminderDaysBefore: Object.prototype.hasOwnProperty.call(updates, 'reminderDaysBefore') || Object.prototype.hasOwnProperty.call(updates, 'reminderDays')
+            ? normalizeReminderDaysBefore(updates)
+            : normalizeReminderDaysBefore(subscription),
         reminderTime: updates.reminderTime || subscription.reminderTime || defaultReminderTime,
         timezone: updates.timezone || subscription.timezone || defaultTimezone,
     });
 
     return {
         nextBillingDate,
-        nextReminderAt,
+        nextReminderAt: reminderDates[0],
         queued: false,
     };
 }
 
 export const createSubscriptionWithReminderData = async (payload) => {
-    const reminderData = prepareReminderData(payload);
+    const normalizedPayload = normalizeReminderPayload(payload);
+    const reminderData = prepareReminderData(normalizedPayload);
 
     return Subscription.create({
-        ...payload,
+        ...normalizedPayload,
         ...reminderData,
     });
 };
 
 export const updateSubscriptionWithReminderData = async (subscription, updates) => {
-    const { queued, nextReminderAt, ...safeUpdates } = updates;
+    const normalizedUpdates = normalizeReminderPayload(updates);
+    const { queued, nextReminderAt, ...safeUpdates } = normalizedUpdates;
     const scheduleChanged = hasReminderScheduleChanges(safeUpdates);
 
     void queued;

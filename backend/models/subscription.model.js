@@ -65,11 +65,29 @@ const subscriptionSchema = new mongoose.Schema(
             enum: ['active', 'paused', 'cancelled', 'expired'],
             default: 'active',
         },
-        // TODO: Keep reminderDays until frontend and API payloads are migrated to reminderDaysBefore.
-        reminderDays: {
-            type: Number,
-            default: 3,
-            min: 0,
+        reminderDaysBefore: {
+            type: [Number],
+            default: [3],
+            validate: [
+                {
+                    validator(values) {
+                        return Array.isArray(values) && values.length > 0 && values.length <= 10;
+                    },
+                    message: 'reminderDaysBefore must include between 1 and 10 reminder offsets',
+                },
+                {
+                    validator(values) {
+                        return values.every((value) => Number.isInteger(value) && value >= 0);
+                    },
+                    message: 'reminderDaysBefore values must be non-negative integers',
+                },
+                {
+                    validator(values) {
+                        return new Set(values).size === values.length;
+                    },
+                    message: 'reminderDaysBefore values must be unique',
+                },
+            ],
         },
         reminderTime: {
             type: String,
@@ -83,7 +101,6 @@ const subscriptionSchema = new mongoose.Schema(
         },
         nextReminderAt: {
             type: Date,
-            required: true,
         },
         queued: {
             type: Boolean,
@@ -103,6 +120,14 @@ const subscriptionSchema = new mongoose.Schema(
 
 subscriptionSchema.index({ queued: 1, nextReminderAt: 1 });
 subscriptionSchema.index({ nextBillingDate: 1 });
+
+subscriptionSchema.pre('validate', function sortReminderDaysBefore(next) {
+    if (Array.isArray(this.reminderDaysBefore)) {
+        this.reminderDaysBefore.sort((left, right) => left - right);
+    }
+
+    next();
+});
 
 const Subscription = mongoose.model('Subscription', subscriptionSchema);
 

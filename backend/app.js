@@ -7,6 +7,7 @@ import apiRouter from "./routes/index.js";
 import connectToDB from "./database/mongodb.js";
 import errorMiddleware from "./middleware/error.middleware.js";
 import { startDailySubscriptionJobs } from "./services/cron.service.js";
+import { recoverReminderJobs } from "./src/services/recovery.service.js";
 
 const app = express();
 
@@ -37,6 +38,7 @@ app.use(errorMiddleware);
 
 const startServer = async () => {
     await connectToDB();
+    await recoverReminderJobs();
     startDailySubscriptionJobs();
     app.listen(PORT, () => {
         console.log(`Server is running on ${PORT}`);

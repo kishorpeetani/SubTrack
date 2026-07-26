@@ -17,8 +17,16 @@ export const reminderQueue = new Queue(reminderQueueName, {
     defaultJobOptions,
 });
 
-export const jobExists = async (subscriptionId) => {
-    const job = await reminderQueue.getJob(String(subscriptionId));
+const getReminderJobId = (subscriptionId, reminderDate) => {
+    if (!reminderDate) {
+        return String(subscriptionId);
+    }
+
+    return `${subscriptionId}:${new Date(reminderDate).toISOString()}`;
+};
+
+export const jobExists = async (subscriptionId, reminderDate) => {
+    const job = await reminderQueue.getJob(getReminderJobId(subscriptionId, reminderDate));
     return Boolean(job);
 };
 
@@ -34,15 +42,11 @@ export const removeReminderJob = async (subscriptionId) => {
 };
 
 export const scheduleReminderJob = async (subscriptionId, nextReminderAt) => {
-    const jobId = String(subscriptionId);
+    const jobId = getReminderJobId(subscriptionId, nextReminderAt);
     const scheduledAt = new Date(nextReminderAt);
-    const delay = scheduledAt.getTime() - Date.now();
+    const delay = Math.max(scheduledAt.getTime() - Date.now(), 0);
 
-    if (delay <= 0) {
-        return false;
-    }
-
-    if (await jobExists(jobId)) {
+    if (await jobExists(subscriptionId, nextReminderAt)) {
         console.log('[queue] Duplicate reminder job ignored', {
             subscriptionId,
             jobId,
@@ -54,7 +58,7 @@ export const scheduleReminderJob = async (subscriptionId, nextReminderAt) => {
 
     const job = await reminderQueue.add(
         'send-subscription-reminder',
-        { subscriptionId },
+        { subscriptionId, reminderDate: scheduledAt },
         {
             jobId,
             delay,
