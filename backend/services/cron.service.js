@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import Subscription from '../models/subscription.model.js';
 import { generateNotificationsForUser } from '../controllers/notifications.controller.js';
 import { sendRenewalReminderEmail, sendExpiredSubscriptionEmail } from '../utils/email.service.js';
+import { runReminderSchedulerJob } from '../src/jobs/reminderScheduler.job.js';
 
 const formatDateString = (date) => new Date(date).toLocaleDateString();
 
@@ -88,6 +89,18 @@ const runDailySubscriptionTasks = async () => {
 };
 
 export const startDailySubscriptionJobs = () => {
+    cron.schedule('0 * * * *', async () => {
+        console.log('[scheduler] Running hourly reminder scheduler job');
+        try {
+            await runReminderSchedulerJob();
+            console.log('[scheduler] Hourly reminder scheduler job completed');
+        } catch (error) {
+            console.error('[scheduler] Hourly reminder scheduler job failed', error);
+        }
+    }, {
+        timezone: 'UTC',
+    });
+
     cron.schedule('0 6 * * *', async () => {
         console.log('[scheduler] Running daily subscription job');
         try {
