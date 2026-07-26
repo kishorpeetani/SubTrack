@@ -4,6 +4,7 @@ import { advanceToNextBillingCycle, getNextBillingDate, getReminderDates } from 
 const reminderScheduleFields = [
     'startDate',
     'billingCycle',
+    'reminderAt',
     'reminderDays',
     'reminderDaysBefore',
     'reminderTime',
@@ -17,6 +18,17 @@ const defaultTimezone = 'Asia/Kolkata';
 
 const hasReminderScheduleChanges = (updates) => {
     return reminderScheduleFields.some((field) => Object.prototype.hasOwnProperty.call(updates, field));
+};
+
+const parseReminderAt = (value) => {
+    if (!value) return null;
+
+    const parsedValue = new Date(value);
+    if (Number.isNaN(parsedValue.getTime())) {
+        throw new Error('reminderAt must be a valid date');
+    }
+
+    return parsedValue;
 };
 
 const normalizeReminderDaysBefore = (source = {}) => {
@@ -42,11 +54,50 @@ const normalizeReminderPayload = (payload) => {
     return normalized;
 };
 
+const validateReminderAt = ({ reminderAt, nextBillingDate, subscription }) => {
+    const parsedReminderAt = parseReminderAt(reminderAt);
+
+    if (!parsedReminderAt) {
+        return null;
+    }
+
+    if (nextBillingDate && parsedReminderAt.getTime() > new Date(nextBillingDate).getTime()) {
+        throw new Error('reminderAt cannot be after the renewal date');
+    }
+
+    if (!subscription && parsedReminderAt.getTime() < Date.now() - 60_000) {
+        throw new Error('reminderAt must be in the future');
+    }
+
+    return parsedReminderAt;
+};
+
 export function prepareReminderData(subscription, updates = {}) {
     const nextBillingDate = updates.nextBillingDate || subscription.nextBillingDate || getNextBillingDate({
         startDate: updates.startDate || subscription.startDate,
         billingCycle: updates.billingCycle || subscription.billingCycle,
     });
+
+    const explicitReminderAt = Object.prototype.hasOwnProperty.call(updates, 'reminderAt')
+        ? updates.reminderAt
+        : subscription.reminderAt;
+    const isNewSubscription = !(subscription && subscription._id);
+
+    const reminderAt = validateReminderAt({
+        reminderAt: explicitReminderAt,
+        nextBillingDate,
+        subscription: isNewSubscription,
+    });
+
+    if (reminderAt) {
+        return {
+            nextBillingDate,
+            nextReminderAt: reminderAt,
+            reminderAt,
+            queued: false,
+        };
+    }
+
     const reminderDates = getReminderDates({
         nextBillingDate,
         reminderDaysBefore: Object.prototype.hasOwnProperty.call(updates, 'reminderDaysBefore') || Object.prototype.hasOwnProperty.call(updates, 'reminderDays')
@@ -59,13 +110,14 @@ export function prepareReminderData(subscription, updates = {}) {
     return {
         nextBillingDate,
         nextReminderAt: reminderDates[0],
+        reminderAt: null,
         queued: false,
     };
 }
 
 export const createSubscriptionWithReminderData = async (payload) => {
     const normalizedPayload = normalizeReminderPayload(payload);
-    const reminderData = prepareReminderData(normalizedPayload);
+    const reminderData = prepareReminderData(normalizedPayload, normalizedPayload);
 
     return Subscription.create({
         ...normalizedPayload,

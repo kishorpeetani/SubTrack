@@ -32,17 +32,6 @@ export function getReminderDates({ nextBillingDate, reminderDaysBefore, reminder
         });
     }
 
-    /*
-     * MongoDB stores Date values as UTC instants, so reminders must be converted
-     * before persistence instead of storing a wall-clock time.
-     *
-     * The user's timezone is required because "09:30" means 09:30 where that
-     * user lives, not 09:30 in the server's timezone.
-     *
-     * Luxon resolves the zone offset for the exact reminder date, so daylight
-     * saving changes are handled by the IANA timezone database without
-     * hardcoded offsets.
-     */
     const billingDate = DateTime.fromJSDate(new Date(nextBillingDate), { zone: 'UTC' });
     const billingCalendarDate = DateTime.fromObject(
         {
@@ -69,6 +58,35 @@ export function getReminderDates({ nextBillingDate, reminderDaysBefore, reminder
         });
 }
 
+export function getReminderAtForBillingDate({ nextBillingDate, reminderAt, previousBillingDate }) {
+    if (!reminderAt) {
+        return null;
+    }
+
+    const parsedReminderAt = new Date(reminderAt);
+    if (Number.isNaN(parsedReminderAt.getTime())) {
+        return null;
+    }
+
+    const baseReminderDate = DateTime.fromJSDate(parsedReminderAt, { zone: 'UTC' });
+    const baseBillingDate = previousBillingDate ? new Date(previousBillingDate) : new Date(nextBillingDate);
+    const offsetDays = Math.round(
+        DateTime.fromJSDate(baseBillingDate, { zone: 'UTC' })
+            .startOf('day')
+            .diff(baseReminderDate.startOf('day'), 'days').days
+    );
+
+    return DateTime.fromJSDate(new Date(nextBillingDate), { zone: 'UTC' })
+        .plus({ days: offsetDays })
+        .set({
+            hour: baseReminderDate.hour,
+            minute: baseReminderDate.minute,
+            second: 0,
+            millisecond: 0,
+        })
+        .toJSDate();
+}
+
 export function getNextReminderAt({ nextBillingDate, reminderDays, reminderDaysBefore, reminderTime, timezone }) {
     const reminderDates = getReminderDates({
         nextBillingDate,
@@ -81,19 +99,19 @@ export function getNextReminderAt({ nextBillingDate, reminderDays, reminderDaysB
 }
 
 export function advanceToNextBillingCycle(subscription) {
+    const currentBillingDate = subscription.nextBillingDate || subscription.startDate;
     const nextBillingDate = getNextBillingDate({
-        startDate: subscription.nextBillingDate || subscription.startDate,
+        startDate: currentBillingDate,
         billingCycle: subscription.billingCycle,
     });
-    const reminderDates = getReminderDates({
+    const nextReminderAt = getReminderAtForBillingDate({
         nextBillingDate,
-        reminderDaysBefore: subscription.reminderDaysBefore,
-        reminderTime: subscription.reminderTime,
-        timezone: subscription.timezone,
+        reminderAt: subscription.reminderAt || subscription.nextReminderAt,
+        previousBillingDate: currentBillingDate,
     });
 
     return {
         nextBillingDate,
-        nextReminderAt: reminderDates[0],
+        nextReminderAt,
     };
 }

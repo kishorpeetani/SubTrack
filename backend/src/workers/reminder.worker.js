@@ -5,7 +5,6 @@ import { sendRenewalReminderEmail } from '../../utils/email.service.js';
 import { Connection } from '../config/bullmq.js';
 import { reminderQueueName } from '../queues/reminder.queue.js';
 import { logFailed, logProcessing, logRetry, logSent, logSkipped } from '../services/reminderLog.service.js';
-import { getReminderDates } from '../utils/date.utils.js';
 
 const logReminderWorker = (message, { jobId, subscriptionId, extra = {} } = {}) => {
     console.log(`[reminder-worker] ${message}`, {
@@ -202,16 +201,8 @@ const processReminderJob = async (job) => {
             },
         });
 
-        const reminderDates = getReminderDates({
-            nextBillingDate: subscription.nextBillingDate,
-            reminderDaysBefore: subscription.reminderDaysBefore,
-            reminderTime: subscription.reminderTime,
-            timezone: subscription.timezone,
-        });
-        const nextPendingReminderAt = reminderDates.find((date) => date.getTime() > new Date(scheduledReminderAt).getTime());
-
         subscription.lastReminderSentAt = scheduledReminderAt;
-        subscription.nextReminderAt = nextPendingReminderAt || null;
+        subscription.nextReminderAt = null;
         subscription.queued = false;
         await subscription.save();
 

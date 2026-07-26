@@ -65,6 +65,10 @@ const subscriptionSchema = new mongoose.Schema(
             enum: ['active', 'paused', 'cancelled', 'expired'],
             default: 'active',
         },
+        reminderAt: {
+            type: Date,
+            default: null,
+        },
         reminderDaysBefore: {
             type: [Number],
             default: [3],

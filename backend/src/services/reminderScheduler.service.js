@@ -1,6 +1,5 @@
 import Subscription from '../../models/subscription.model.js';
 import { jobExists, scheduleReminderJob } from '../queues/reminder.queue.js';
-import { getReminderDates } from '../utils/date.utils.js';
 import { logScheduled } from './reminderLog.service.js';
 
 const logReminderScheduler = (message, { subscriptionId, jobId, nextReminderAt, extra = {} } = {}) => {
@@ -33,7 +32,7 @@ export const scheduleUpcomingReminders = async () => {
             $lte: oneHourFromNow,
         },
     })
-        .select('_id user nextBillingDate reminderDaysBefore reminderTime timezone nextReminderAt lastReminderSentAt')
+        .select('_id user nextBillingDate reminderAt nextReminderAt lastReminderSentAt')
         .lean();
 
     logReminderScheduler('Number of subscriptions found', {
@@ -42,70 +41,64 @@ export const scheduleUpcomingReminders = async () => {
 
     for (const subscription of subscriptions) {
         const subscriptionId = subscription._id.toString();
-        const reminderDates = getReminderDates({
-            nextBillingDate: subscription.nextBillingDate,
-            reminderDaysBefore: subscription.reminderDaysBefore,
-            reminderTime: subscription.reminderTime,
-            timezone: subscription.timezone,
-        });
-        const reminderDatesInWindow = reminderDates.filter((reminderDate) => {
-            const reminderTime = reminderDate.getTime();
-            return reminderTime >= now.getTime()
-                && reminderTime <= oneHourFromNow.getTime()
-                && reminderTime !== new Date(subscription.lastReminderSentAt || 0).getTime();
-        });
+        const reminderDate = new Date(subscription.nextReminderAt || subscription.reminderAt);
+        const reminderTime = reminderDate.getTime();
+
+        if (Number.isNaN(reminderTime)) {
+            continue;
+        }
+
+        if (reminderTime < now.getTime() || reminderTime > oneHourFromNow.getTime()) {
+            continue;
+        }
+
+        if (reminderTime === new Date(subscription.lastReminderSentAt || 0).getTime()) {
+            continue;
+        }
 
         try {
-            let scheduledCount = 0;
-
-            for (const reminderDate of reminderDatesInWindow) {
-                if (await jobExists(subscriptionId, reminderDate)) {
-                    logReminderScheduler('Duplicate detected', {
-                        subscriptionId,
-                        jobId: `${subscriptionId}:${reminderDate.toISOString()}`,
-                        nextReminderAt: reminderDate,
-                    });
-                    continue;
-                }
-
-                const job = await scheduleReminderJob(subscriptionId, reminderDate);
-
-                if (!job) {
-                    logReminderScheduler('Skipped subscription', {
-                        subscriptionId,
-                        nextReminderAt: reminderDate,
-                        extra: { reason: 'queue_did_not_accept_job' },
-                    });
-                    continue;
-                }
-
-                await logScheduled({
+            if (await jobExists(subscriptionId, reminderDate)) {
+                logReminderScheduler('Duplicate detected', {
                     subscriptionId,
-                    userId: subscription.user,
-                    jobId: job.id,
-                    attempt: 1,
-                    scheduledFor: reminderDate,
-                    metadata: {
-                        source: 'reminder_scheduler',
-                        reminderDate,
-                    },
-                });
-
-                scheduledCount += 1;
-
-                logReminderScheduler('Scheduled subscription', {
-                    subscriptionId,
-                    jobId: job.id,
+                    jobId: `${subscriptionId}:${reminderDate.toISOString()}`,
                     nextReminderAt: reminderDate,
                 });
+                continue;
             }
 
-            if (scheduledCount > 0) {
-                await Subscription.updateOne(
-                    { _id: subscriptionId, queued: false },
-                    { $set: { queued: true } }
-                );
+            const job = await scheduleReminderJob(subscriptionId, reminderDate);
+
+            if (!job) {
+                logReminderScheduler('Skipped subscription', {
+                    subscriptionId,
+                    nextReminderAt: reminderDate,
+                    extra: { reason: 'queue_did_not_accept_job' },
+                });
+                continue;
             }
+
+            await logScheduled({
+                subscriptionId,
+                userId: subscription.user,
+                jobId: job.id,
+                attempt: 1,
+                scheduledFor: reminderDate,
+                metadata: {
+                    source: 'reminder_scheduler',
+                    reminderDate,
+                },
+            });
+
+            await Subscription.updateOne(
+                { _id: subscriptionId, queued: false },
+                { $set: { queued: true } }
+            );
+
+            logReminderScheduler('Scheduled subscription', {
+                subscriptionId,
+                jobId: job.id,
+                nextReminderAt: reminderDate,
+            });
         } catch (error) {
             logReminderScheduler('Skipped subscription', {
                 subscriptionId,

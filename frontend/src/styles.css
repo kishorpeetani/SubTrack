@@ -930,6 +930,9 @@ textarea:focus {
   height: 40px;
   border: 0;
   border-radius: 999px;
+  background: linear-gradient(135deg, var(--primary), #8b5cf6);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(91, 92, 235, 0.24);
 }
 
 .profile-dropdown {
@@ -939,6 +942,8 @@ textarea:focus {
   width: 220px;
   padding: 8px;
   z-index: 80;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
 }
 
 .profile-dropdown-head {
@@ -962,6 +967,7 @@ textarea:focus {
   color: var(--text);
   text-align: left;
   padding: 0 12px;
+  transition: background 180ms ease, color 180ms ease;
 }
 
 .profile-dropdown button:hover {
@@ -2124,7 +2130,9 @@ textarea:focus {
   overflow: auto;
   padding: 24px;
   background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-lg);
 }
 
 .drawer-backdrop {
